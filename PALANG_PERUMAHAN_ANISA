@@ -1,0 +1,100 @@
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+#include <Servo.h>
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+Servo myServo;
+
+// Pin
+const int led1 = 2;      // LED Hijau (MASUK)
+const int led2 = 3;      // LED Merah  (KELUAR)
+const int button1 = 9;   // Tombol MASUK
+const int button2 = 10;  // Tombol KELUAR
+
+unsigned long lastPress = 0;
+bool standbyShown = false;
+
+void setup() {
+  lcd.init();
+  lcd.backlight();
+
+  lcd.clear();
+  lcd.setCursor(0,0);
+  lcd.print("SISTEM PALANG");
+  lcd.setCursor(2,1);
+  lcd.print("PERUMAHAN");
+  delay(1500);
+  lcd.clear();
+
+  pinMode(led1, OUTPUT);
+  pinMode(led2, OUTPUT);
+  pinMode(button1, INPUT_PULLUP);
+  pinMode(button2, INPUT_PULLUP);
+
+  myServo.attach(6);
+  myServo.write(0);    // posisi palang tertutup
+}
+
+void loop() {
+
+  int btn1 = digitalRead(button1);
+  int btn2 = digitalRead(button2);
+
+  // Debounce
+  if (millis() - lastPress < 200) return;
+
+  // -------------------------------
+  // TOMBOL MASUK → PALANG TERBUKA
+  // -------------------------------
+  if (btn1 == LOW) {
+    lastPress = millis();
+    standbyShown = false;
+
+    digitalWrite(led1, HIGH);   // Hijau
+    digitalWrite(led2, LOW);
+
+    myServo.write(90);          // Palang terbuka
+
+    lcd.clear();
+    lcd.setCursor(0,0);
+    lcd.print("SELAMAT DATANG");
+    lcd.setCursor(1,1);
+    lcd.print("PALANG TERBUKA");
+    return;
+  }
+
+  // -------------------------------
+  // TOMBOL KELUAR → PALANG TUTUP
+  // -------------------------------
+  if (btn2 == LOW) {
+    lastPress = millis();
+    standbyShown = false;
+
+    digitalWrite(led2, HIGH);   // Merah
+    digitalWrite(led1, LOW);
+
+    myServo.write(0);           // Palang tertutup
+
+    lcd.clear();
+    lcd.setCursor(0,0);
+    lcd.print("KENDARAAN KELUAR");
+    lcd.setCursor(2,1);
+    lcd.print("PALANG TUTUP");
+    return;
+  }
+
+  // -------------------------------
+  // MODE STANDBY
+  // -------------------------------
+  digitalWrite(led1, LOW);
+  digitalWrite(led2, LOW);
+
+  if (!standbyShown) {
+    lcd.clear();
+    lcd.setCursor(0,0);
+    lcd.print("Palang Perumahan");
+    lcd.setCursor(0,1);
+    lcd.print("Masuk/Keluar...");
+    standbyShown = true;
+  }
+}
